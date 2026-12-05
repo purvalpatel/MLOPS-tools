@@ -104,3 +104,60 @@ Username: airflow
 Password: airflow
 ```
 <img width="1882" height="1042" alt="image" src="https://github.com/user-attachments/assets/108b3bc4-8676-4b9b-9467-a75c9e0acc5d" />
+
+### Difference between AirFlow and MLFlow:
+The easiest way to understand:
+
+- Airflow = Manages and orchestrates workflows.
+- MLflow = Manages machine learning experiments and models.
+
+| Feature | Apache Airflow | MLflow |
+|---|---|---|
+| Primary purpose | Workflow orchestration | ML lifecycle management |
+| Workflow scheduling | Yes | No |
+| DAG management | Yes | No |
+| Task dependencies | Yes | No |
+| Model training | Can trigger training jobs | Tracks training experiments |
+| Experiment tracking | No, not natively | Yes |
+| Model versioning | No | Yes |
+| Model registry | No | Yes |
+| Parameter tracking | No, not natively | Yes |
+| Model deployment | Can orchestrate deployment | Supports model deployment workflows |
+
+### Architecture
+```
+             USER
+               |
+               v
+          AIRFLOW UI
+               |
+               v
+        AIRFLOW SCHEDULER
+               |
+       +-------+-------+
+       |               |
+       v               v
+  DATA PREP       DATA ANALYSIS
+       |               |
+       v               v
+  PREPROCESSING   FEATURE ENGINEERING
+       |               |
+       +-------+-------+
+               |
+               v
+          MODEL TRAINING
+               |
+               v
+             MLFLOW
+               |
+       +-------+-------+
+       |       |       |
+       v       v       v
+   Parameters Metrics Artifacts
+               |
+               v
+         MODEL REGISTRY
+               |
+               v
+         MODEL DEPLOYMENT
+```
