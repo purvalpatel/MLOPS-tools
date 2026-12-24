@@ -169,8 +169,8 @@ vllm serve /models/YOUR_MODEL \
 | Router | Coordinates Prefill and Decode |
 | Extensible KV Cache | Supports virtual-memory-based KV-cache allocation |
 
-## NIXL Connector
-NIXL is especially useful when Prefill and Decode run on different servers.
+## NIXL Connector ( NVIDIA Inference Xfer library )
+NIXL is especially useful when **Prefill** and **Decode** run on **different** servers.
 ```
 SERVER 1                     SERVER 2
 
@@ -189,6 +189,67 @@ Prefill Worker               Decode Worker
 NIXL transfers KV-cache data between the workers.
 
 **It does not transfer model weights.**
+
+NIXL provides asynchronous transfer operations, allowing the Decode instance to retrieve KV-cache data from the Prefill instance.
+
+Depending on hardware and configuration, it can use:
+- GPUDirect RDMA.
+- InfiniBand/RoCE.
+- UCX communication transports.
+- Supported GPU-to-GPU communication mechanisms.
+
+## Extensible KV Cache
+**Traditional KV Cache allocation** : Estimates GPU memory for KV-cache during initialization of vLLM.
+**Extensible KV Cache** : Controls how vLLM allocates and manage GPU kv-cache memory. it also performa model initialization and warm up.
+
+--enable-extensible-kv-cache
+
+### How to configure Prefill and Decode in vLLM?
+
+#### Server 1: Prefill
+```
+export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+
+export VLLM_NIXL_SIDE_CHANNEL_HOST=10.10.10.101
+
+export VLLM_NIXL_SIDE_CHANNEL_PORT=5600
+
+export UCX_NET_DEVICES=all
+
+vllm serve /models/YOUR_MODEL \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --tensor-parallel-size 8 \
+  --enable-extensible-kv-cache \
+  --kv-transfer-config '{
+    "kv_connector": "NixlConnector",
+    "kv_role": "kv_producer",
+    "kv_load_failure_policy": "fail"
+  }'
+```
+
+#### Server 2 : Decode
+```
+export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+
+export VLLM_NIXL_SIDE_CHANNEL_HOST=10.10.10.102
+
+export VLLM_NIXL_SIDE_CHANNEL_PORT=5600
+
+export UCX_NET_DEVICES=all
+
+vllm serve /models/YOUR_MODEL \
+  --host 0.0.0.0 \
+  --port 8000 \
+  --tensor-parallel-size 8 \
+  --enable-extensible-kv-cache \
+  --kv-transfer-config '{
+    "kv_connector": "NixlConnector",
+    "kv_role": "kv_consumer",
+    "kv_load_failure_policy": "fail"
+  }'
+```
+
 
 
 
